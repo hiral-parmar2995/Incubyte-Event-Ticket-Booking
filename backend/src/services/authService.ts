@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import type { User, UserRepository } from '../domain/user.js';
-import { ConflictError, UnauthorizedError } from '../domain/errors.js';
+import { toPublicUser, type PublicUser, type User, type UserRepository } from '../domain/user.js';
+import { ConflictError, NotFoundError, UnauthorizedError } from '../domain/errors.js';
 
 export interface RegisterInput {
   name: string;
@@ -12,6 +12,11 @@ export interface RegisterInput {
 export interface LoginInput {
   email: string;
   password: string;
+}
+
+export interface AuthSession {
+  token: string;
+  user: PublicUser;
 }
 
 export class AuthService {
@@ -36,7 +41,20 @@ export class AuthService {
     });
   }
 
+  async registerWithToken(input: RegisterInput): Promise<AuthSession> {
+    const user = await this.register(input);
+    return {
+      token: this.issueToken(user),
+      user: toPublicUser(user),
+    };
+  }
+
   async login(input: LoginInput): Promise<string> {
+    const session = await this.loginWithSession(input);
+    return session.token;
+  }
+
+  async loginWithSession(input: LoginInput): Promise<AuthSession> {
     const user = await this.users.findByEmail(input.email);
     const passwordMatches =
       user !== null && (await bcrypt.compare(input.password, user.passwordHash));
@@ -46,6 +64,21 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
+    return {
+      token: this.issueToken(user),
+      user: toPublicUser(user),
+    };
+  }
+
+  async getProfile(userId: string): Promise<PublicUser> {
+    const user = await this.users.findById(userId);
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+    return toPublicUser(user);
+  }
+
+  private issueToken(user: User): string {
     return jwt.sign({ role: user.role }, this.jwtSecret, {
       subject: user.id,
       expiresIn: '1h',

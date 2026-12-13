@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { AuthService } from '../../src/services/authService';
-import { FakeUserRepository } from '../fakes/fakeUserRepository';
+import { AuthService } from '../../src/services/authService.js';
+import { ConflictError } from '../../src/domain/errors.js';
+import { FakeUserRepository } from '../fake/fakeUserRepository.js';
+
+const SECRET = 'test-secret';
 
 describe('AuthService.register', () => {
   it('creates a normal user and never stores the plain password', async () => {
     const users = new FakeUserRepository();
-    const service = new AuthService(users);
+    const service = new AuthService(users, SECRET);
 
     const user = await service.register({
       name: 'Asha',
@@ -17,5 +20,14 @@ describe('AuthService.register', () => {
     const stored = await users.findByEmail('asha@example.com');
     expect(stored?.passwordHash).toBeDefined();
     expect(stored?.passwordHash).not.toBe('Secret123');
+  });
+
+  it('rejects an email that is already registered', async () => {
+    const service = new AuthService(new FakeUserRepository(), SECRET);
+    const input = { name: 'Asha', email: 'asha@example.com', password: 'Secret123' };
+
+    await service.register(input);
+
+    await expect(service.register(input)).rejects.toThrow(ConflictError);
   });
 });

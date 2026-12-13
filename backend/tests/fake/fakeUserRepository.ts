@@ -1,4 +1,4 @@
-import type { User, UserRepository } from '../../src/domain/user';
+import type { User, UserRepository } from '../../src/domain/user.js';
 
 // Test-only fake. The real app uses PostgreSQL via Prisma.
 export class FakeUserRepository implements UserRepository {

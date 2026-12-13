@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import type { AuthService } from '../../services/authService.js';
 import { loginSchema, registerSchema } from '../../validators/authSchemas.js';
-import { UnauthorizedError } from '../../domain/errors.js';
+import { requireAuthUser } from '../utils/request.js';
 
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -19,10 +19,8 @@ export class AuthController {
   };
 
   me = async (req: Request, res: Response): Promise<void> => {
-    if (!req.user) {
-      throw new UnauthorizedError();
-    }
-    const user = await this.authService.getProfile(req.user.id);
+    const { id } = requireAuthUser(req);
+    const user = await this.authService.getProfile(id);
     res.status(200).json({ user });
   };
 }

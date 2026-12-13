@@ -6,16 +6,7 @@ import {
   searchEventsSchema,
   updateEventSchema,
 } from '../../validators/eventSchemas.js';
-import { ValidationError } from '../../domain/errors.js';
-
-export function requireParam(req: Request, key: string): string {
-  const raw = req.params[key];
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  if (!value) {
-    throw new ValidationError(`Missing route parameter: ${key}`);
-  }
-  return value;
-}
+import { requireParam } from '../utils/request.js';
 
 export class EventController {
   constructor(private readonly eventService: EventService) {}

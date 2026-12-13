@@ -173,7 +173,7 @@ describe('Event Ticket Booking SPA', () => {
     // Regular user must not see Admin Studio tab.
     expect(screen.queryByRole('button', { name: /admin studio/i })).not.toBeInTheDocument();
 
-    const bookButtons = screen.getAllByRole('button', { name: /book|sold out|started/i });
+    const bookButtons = screen.getAllByRole('button', { name: /^(book|sold out|event started)$/i });
     expect(bookButtons[0]).toBeEnabled();
     expect(bookButtons[1]).toBeDisabled();
     expect(bookButtons[2]).toBeDisabled();
@@ -234,5 +234,29 @@ describe('Event Ticket Booking SPA', () => {
 
     await user.click(screen.getByRole('button', { name: /admin studio/i }));
     expect(screen.getByText(/create new event/i)).toBeInTheDocument();
+  });
+
+  it('submits search filters to /api/events/search', async () => {
+    const fetchMock = mockFetchHandlers();
+    vi.stubGlobal('fetch', fetchMock);
+    localStorage.setItem('stagepass_token', 'jwt-token');
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Indie Horizon Live')).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/event name/i), 'Indie');
+    await user.selectOptions(screen.getByLabelText(/category/i), 'concert');
+    await user.click(screen.getByRole('button', { name: /search events/i }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/api/events/search?name=Indie&category=concert'),
+        expect.any(Object),
+      );
+    });
   });
 });

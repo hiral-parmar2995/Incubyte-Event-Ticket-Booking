@@ -1,14 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
-import { api, ApiError } from './api/client';
-import type {
-  AuthSession,
-  BookingItem,
-  EventInput,
-  EventItem,
-  EventSearchParams,
-  User,
-} from './types';
+import { useMemo, useState } from 'react';
+import { ArrowUpDown, Calendar } from 'lucide-react';
+import type { EventItem } from './types';
+import { useToast } from './hooks/useToast';
+import { useStagePassSession } from './hooks/useStagePassSession';
 import { AuthView } from './components/AuthView';
 import { Navbar, type ActiveTab } from './components/Navbar';
 import { EventSearchBar } from './components/EventSearchBar';
@@ -16,277 +10,199 @@ import { EventCard } from './components/EventCard';
 import { BookModal } from './components/BookModal';
 import { MyBookingsView } from './components/MyBookingsView';
 import { AdminPanel } from './components/AdminPanel';
+import { ToastBanner } from './components/ui/ToastBanner';
+import { EmptyState } from './components/ui/EmptyState';
+import { HERO_STAGE_IMAGE } from './utils/eventMedia';
 
-const TOKEN_STORAGE_KEY = 'stagepass_token';
-
-interface Toast {
-  type: 'success' | 'error';
-  message: string;
-}
+type EventSortOption = 'default' | 'soonest' | 'price-asc' | 'price-desc' | 'seats-desc';
 
 export default function App() {
-  const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem(TOKEN_STORAGE_KEY),
-  );
-  const [user, setUser] = useState<User | null>(null);
-  const [bootstrapping, setBootstrapping] = useState(Boolean(token));
+  const { toast, showToast, dismissToast } = useToast();
+  const session = useStagePassSession(showToast);
   const [activeTab, setActiveTab] = useState<ActiveTab>('events');
-
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [adminEvents, setAdminEvents] = useState<EventItem[]>([]);
-  const [bookings, setBookings] = useState<BookingItem[]>([]);
-  const [loadingEvents, setLoadingEvents] = useState(false);
-  const [loadingBookings, setLoadingBookings] = useState(false);
   const [bookingTarget, setBookingTarget] = useState<EventItem | null>(null);
-  const [toast, setToast] = useState<Toast | null>(null);
+  const [sortBy, setSortBy] = useState<EventSortOption>('default');
+  const [heroImgError, setHeroImgError] = useState(false);
 
-  const showToast = useCallback((type: Toast['type'], message: string) => {
-    setToast({ type, message });
-  }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 4000);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
-
-  const handleLogout = useCallback(() => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    setToken(null);
-    setUser(null);
-    setEvents([]);
-    setAdminEvents([]);
-    setBookings([]);
-    setActiveTab('events');
-  }, []);
-
-  const refreshEvents = useCallback(
-    async (authToken: string, currentUser: User) => {
-      setLoadingEvents(true);
-      try {
-        const { events: upcoming } = await api.listEvents(authToken, false);
-        setEvents(upcoming);
-        if (currentUser.role === 'ADMIN') {
-          const { events: all } = await api.listEvents(authToken, true);
-          setAdminEvents(all);
-        }
-      } catch (err) {
-        showToast('error', err instanceof ApiError ? err.message : 'Failed to load events');
-      } finally {
-        setLoadingEvents(false);
-      }
-    },
-    [showToast],
-  );
-
-  const refreshBookings = useCallback(
-    async (authToken: string) => {
-      setLoadingBookings(true);
-      try {
-        const { bookings: list } = await api.listMyBookings(authToken);
-        setBookings(list);
-      } catch (err) {
-        showToast('error', err instanceof ApiError ? err.message : 'Failed to load bookings');
-      } finally {
-        setLoadingBookings(false);
-      }
-    },
-    [showToast],
-  );
-
-  useEffect(() => {
-    if (!token) {
-      setBootstrapping(false);
-      return;
+  const sortedEvents = useMemo(() => {
+    const list = [...session.events];
+    switch (sortBy) {
+      case 'soonest':
+        return list.sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+      case 'price-asc':
+        return list.sort((a, b) => a.ticketPrice - b.ticketPrice);
+      case 'price-desc':
+        return list.sort((a, b) => b.ticketPrice - a.ticketPrice);
+      case 'seats-desc':
+        return list.sort((a, b) => b.seatsAvailable - a.seatsAvailable);
+      case 'default':
+      default:
+        return list;
     }
-
-    let cancelled = false;
-    (async () => {
-      try {
-        const { user: me } = await api.getMe(token);
-        if (cancelled) return;
-        setUser(me);
-        await refreshEvents(token, me);
-      } catch {
-        if (!cancelled) {
-          handleLogout();
-        }
-      } finally {
-        if (!cancelled) {
-          setBootstrapping(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [token, refreshEvents, handleLogout]);
-
-  async function handleAuthSuccess(session: AuthSession) {
-    localStorage.setItem(TOKEN_STORAGE_KEY, session.token);
-    setToken(session.token);
-    setUser(session.user);
-    setActiveTab('events');
-    await refreshEvents(session.token, session.user);
-  }
+  }, [session.events, sortBy]);
 
   async function handleTabChange(tab: ActiveTab) {
     setActiveTab(tab);
-    if (!token || !user) return;
+    if (!session.token || !session.user) return;
     if (tab === 'bookings') {
-      await refreshBookings(token);
+      await session.refreshBookings(session.token);
     } else if (tab === 'events' || tab === 'admin') {
-      await refreshEvents(token, user);
-    }
-  }
-
-  async function handleSearch(params: EventSearchParams) {
-    if (!token) return;
-    setLoadingEvents(true);
-    try {
-      const { events: results } = await api.searchEvents(token, params);
-      setEvents(results);
-    } catch (err) {
-      showToast('error', err instanceof ApiError ? err.message : 'Search failed');
-    } finally {
-      setLoadingEvents(false);
+      await session.refreshEvents(session.token, session.user);
     }
   }
 
   async function handleConfirmBooking(eventId: string, tickets: number) {
-    if (!token || !user) return;
-    await api.bookTickets(token, eventId, tickets);
+    await session.bookTickets(eventId, tickets);
     setBookingTarget(null);
-    showToast('success', `Booked ${tickets} ${tickets === 1 ? 'ticket' : 'tickets'} successfully!`);
-    await refreshEvents(token, user);
   }
 
-  async function handleCancelBooking(bookingId: string) {
-    if (!token || !user) return;
-    try {
-      await api.cancelBooking(token, bookingId);
-      showToast('success', 'Booking cancelled and seats returned.');
-      await Promise.all([refreshBookings(token), refreshEvents(token, user)]);
-    } catch (err) {
-      showToast('error', err instanceof ApiError ? err.message : 'Unable to cancel booking');
-    }
+  function handleLogout() {
+    session.handleLogout();
+    setActiveTab('events');
+    setBookingTarget(null);
   }
 
-  async function handleCreateEvent(input: EventInput) {
-    if (!token || !user) return;
-    await api.createEvent(token, input);
-    showToast('success', 'Event created.');
-    await refreshEvents(token, user);
-  }
-
-  async function handleUpdateEvent(id: string, input: Partial<EventInput>) {
-    if (!token || !user) return;
-    await api.updateEvent(token, id, input);
-    showToast('success', 'Event updated.');
-    await refreshEvents(token, user);
-  }
-
-  async function handleDeleteEvent(id: string) {
-    if (!token || !user) return;
-    try {
-      await api.deleteEvent(token, id);
-      showToast('success', 'Event deleted.');
-      await refreshEvents(token, user);
-    } catch (err) {
-      showToast('error', err instanceof ApiError ? err.message : 'Cannot delete event');
-    }
-  }
-
-  async function handleAddSeats(id: string, seats: number) {
-    if (!token || !user) return;
-    try {
-      await api.addSeats(token, id, seats);
-      showToast('success', `Added ${seats} seats.`);
-      await refreshEvents(token, user);
-    } catch (err) {
-      showToast('error', err instanceof ApiError ? err.message : 'Unable to add seats');
-    }
-  }
-
-  if (bootstrapping) {
+  if (session.bootstrapping) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+      <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] text-sm font-medium text-zinc-500">
         Restoring session...
       </div>
     );
   }
 
-  if (!token || !user) {
-    return <AuthView onSuccess={handleAuthSuccess} />;
+  if (!session.token || !session.user) {
+    return (
+      <AuthView
+        onSuccess={async (authSession) => {
+          setActiveTab('events');
+          await session.handleAuthSuccess(authSession);
+        }}
+      />
+    );
   }
 
+  const currentToken = session.token;
+  const currentUser = session.user;
+
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900">
       <Navbar
-        user={user}
+        user={currentUser}
         activeTab={activeTab}
         onSelectTab={handleTabChange}
         onLogout={handleLogout}
       />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {toast && (
-          <div
-            role="status"
-            className={`mb-6 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm ${
-              toast.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border-rose-200 bg-rose-50 text-rose-800'
-            }`}
-          >
-            {toast.type === 'success' ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-            ) : (
-              <AlertCircle className="h-4 w-4 shrink-0" />
-            )}
-            <span>{toast.message}</span>
-          </div>
-        )}
+        {toast && <ToastBanner toast={toast} onDismiss={dismissToast} />}
 
         {activeTab === 'events' && (
-          <div className="space-y-6">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                Upcoming Events
-              </h1>
-              <p className="mt-1 text-sm text-slate-500">
-                Browse live concerts, conferences, sports, and theatre near you.
-              </p>
-            </div>
-
-            <EventSearchBar
-              onSearch={handleSearch}
-              onReset={() => refreshEvents(token, user)}
-              loading={loadingEvents}
-            />
-
-            {loadingEvents ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-                Loading events...
-              </div>
-            ) : events.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-                <h3 className="text-base font-semibold text-slate-900">No matching events</h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Try adjusting your search filters or resetting to view all upcoming events.
+          <div className="space-y-8">
+            <section className="relative overflow-hidden rounded-2xl bg-zinc-950">
+              {!heroImgError ? (
+                <img
+                  src={HERO_STAGE_IMAGE}
+                  alt="Live band performing under warm stage spotlights in a packed music hall"
+                  referrerPolicy="no-referrer"
+                  onError={() => setHeroImgError(true)}
+                  className="h-64 w-full object-cover object-center sm:h-72 lg:h-80"
+                />
+              ) : (
+                <div className="h-64 w-full bg-gradient-to-r from-zinc-950 via-stone-900 to-zinc-900 sm:h-72 lg:h-80" />
+              )}
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15"
+                aria-hidden="true"
+              />
+              <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-10">
+                <p className="text-xs font-medium tracking-wide text-rose-300">
+                  Direct Box Office
+                </p>
+                <h1 className="mt-1.5 max-w-2xl font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                  Live nights worth showing up for.
+                </h1>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-200 sm:text-base">
+                  Reserve verified seats for concerts, tech summits, matches, and theatre at face
+                  value with instant confirmation.
                 </p>
               </div>
-            ) : (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {events.map((event) => (
-                  <EventCard
-                    key={event.id}
-                    event={event}
-                    onBookClick={(selected) => setBookingTarget(selected)}
+            </section>
+
+            <EventSearchBar
+              onSearch={session.searchEvents}
+              onReset={() => session.refreshEvents(currentToken, currentUser)}
+              loading={session.loadingEvents}
+            />
+
+            {session.loadingEvents ? (
+              <div
+                className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                aria-busy="true"
+                aria-label="Loading events"
+              >
+                {[0, 1, 2].map((idx) => (
+                  <div
+                    key={idx}
+                    className="h-80 animate-pulse rounded-xl border border-zinc-200 bg-white"
                   />
                 ))}
               </div>
+            ) : sortedEvents.length === 0 ? (
+              <EmptyState
+                icon={<Calendar className="h-9 w-9" aria-hidden="true" />}
+                title="No matching events"
+                description="Try adjusting your search filters or resetting to view all upcoming events."
+                action={
+                  <button
+                    type="button"
+                    onClick={() => session.refreshEvents(currentToken, currentUser)}
+                    className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+                  >
+                    Show All Upcoming Events
+                  </button>
+                }
+              />
+            ) : (
+              <section className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-xl font-bold tracking-tight text-zinc-950">
+                      Upcoming Events
+                    </h2>
+                    <p className="text-xs text-zinc-500 tabular-nums">
+                      {sortedEvents.length} {sortedEvents.length === 1 ? 'show' : 'shows'} available
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <ArrowUpDown className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                    <label htmlFor="sort-events" className="text-xs font-medium text-zinc-600">
+                      Sort
+                    </label>
+                    <select
+                      id="sort-events"
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as EventSortOption)}
+                      className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 focus:border-zinc-900 focus:outline-none"
+                    >
+                      <option value="default">Recommended</option>
+                      <option value="soonest">Soonest first</option>
+                      <option value="price-asc">Price: Low to High</option>
+                      <option value="price-desc">Price: High to Low</option>
+                      <option value="seats-desc">Most seats</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {sortedEvents.map((event) => (
+                    <EventCard
+                      key={event.id}
+                      event={event}
+                      onBookClick={(selected) => setBookingTarget(selected)}
+                    />
+                  ))}
+                </div>
+              </section>
             )}
           </div>
         )}
@@ -294,33 +210,37 @@ export default function App() {
         {activeTab === 'bookings' && (
           <div className="space-y-6">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Bookings</h1>
-              <p className="mt-1 text-sm text-slate-500">
-                View your confirmed reservations or cancel before the event begins.
+              <h1 className="font-display text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
+                My Bookings
+              </h1>
+              <p className="mt-1 text-sm text-zinc-600">
+                Access your confirmed digital tickets or cancel before an event starts.
               </p>
             </div>
             <MyBookingsView
-              bookings={bookings}
-              loading={loadingBookings}
-              onCancelBooking={handleCancelBooking}
+              bookings={session.bookings}
+              loading={session.loadingBookings}
+              onCancelBooking={session.cancelBooking}
             />
           </div>
         )}
 
-        {activeTab === 'admin' && user.role === 'ADMIN' && (
+        {activeTab === 'admin' && currentUser.role === 'ADMIN' && (
           <div className="space-y-6">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">Admin Studio</h1>
-              <p className="mt-1 text-sm text-slate-500">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
+                Admin Studio
+              </h1>
+              <p className="mt-1 text-sm text-zinc-600">
                 Create events, manage inventory, and adjust seating capacity.
               </p>
             </div>
             <AdminPanel
-              events={adminEvents}
-              onCreateEvent={handleCreateEvent}
-              onUpdateEvent={handleUpdateEvent}
-              onDeleteEvent={handleDeleteEvent}
-              onAddSeats={handleAddSeats}
+              events={session.adminEvents}
+              onCreateEvent={session.createEvent}
+              onUpdateEvent={session.updateEvent}
+              onDeleteEvent={session.deleteEvent}
+              onAddSeats={session.addSeats}
             />
           </div>
         )}

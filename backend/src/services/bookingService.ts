@@ -7,6 +7,7 @@ import {
   ValidationError,
 } from '../domain/errors.js';
 import type { Clock } from './eventService.js';
+import { roundCurrency } from '../domain/money.js';
 
 export class BookingService {
   constructor(
@@ -40,7 +41,7 @@ export class BookingService {
       );
     }
 
-    const totalPrice = Math.round(event.ticketPrice * tickets * 100) / 100;
+    const totalPrice = roundCurrency(event.ticketPrice * tickets);
 
     return this.bookings.createAndDecrementSeats({
       userId,

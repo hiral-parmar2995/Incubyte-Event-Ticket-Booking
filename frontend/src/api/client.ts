@@ -7,7 +7,20 @@ import type {
   User,
 } from '../types';
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace(/\/$/, '') ?? '';
+function resolveApiBase(): string {
+  const configured = import.meta.env.VITE_API_URL?.trim().replace(/\/$/, '');
+  if (!configured) return '';
+  if (typeof window !== 'undefined') {
+    const isLocalOrigin = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const pointsToLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured);
+    if (!isLocalOrigin && pointsToLocalhost) {
+      return '';
+    }
+  }
+  return configured;
+}
+
+const API_BASE = resolveApiBase();
 
 export class ApiError extends Error {
   constructor(
@@ -18,6 +31,48 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+  const requestInit: RequestInit = {
+    credentials: 'same-origin',
+    redirect: 'manual',
+    ...init,
+  };
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(url, requestInit);
+      if (res.type === 'opaqueredirect' || res.status === 0) {
+        throw new ApiError(
+          'Your preview session requires re-verification (or third-party cookies are blocked in this iframe). Reload the page or open the app in a new tab.',
+          401,
+          'SESSION_REDIRECT',
+        );
+      }
+      if ((res.status === 502 || res.status === 503) && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 400));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      if (err instanceof ApiError) {
+        throw err;
+      }
+      lastError = err;
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    }
+  }
+
+  const detail = lastError instanceof Error && lastError.message ? ` (${lastError.message})` : '';
+  throw new ApiError(
+    `Unable to reach the StagePass server${detail}. Please try again.`,
+    0,
+    'NETWORK_ERROR',
+  );
 }
 
 async function request<T>(
@@ -33,7 +88,7 @@ async function request<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetchWithRetry(`${API_BASE}${path}`, {
     ...options,
     headers,
   });

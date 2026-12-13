@@ -24,6 +24,12 @@ export class EventController {
     res.status(200).json({ events });
   };
 
+  getById = async (req: Request, res: Response): Promise<void> => {
+    const id = requireParam(req, 'id');
+    const event = await this.eventService.getEventById(id);
+    res.status(200).json({ event });
+  };
+
   create = async (req: Request, res: Response): Promise<void> => {
     const input = createEventSchema.parse(req.body);
     const event = await this.eventService.createEvent(input);

@@ -99,6 +99,12 @@ describe('Events HTTP endpoints', () => {
     expect(listRes.body.events).toHaveLength(1);
 
     const eventId = created.body.event.id;
+    const singleRes = await request(app)
+      .get(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(singleRes.status).toBe(200);
+    expect(singleRes.body.event.id).toBe(eventId);
+
     const updated = await request(app)
       .put(`/api/events/${eventId}`)
       .set('Authorization', `Bearer ${adminToken}`)

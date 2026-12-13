@@ -6,6 +6,7 @@ import type {
   UpdateEventData,
 } from '../domain/event.js';
 import { ConflictError, NotFoundError } from '../domain/errors.js';
+import { roundCurrency } from '../domain/money.js';
 
 export type Clock = () => Date;
 
@@ -78,8 +79,4 @@ export class EventService {
     }
     await this.events.delete(id);
   }
-}
-
-function roundCurrency(amount: number): number {
-  return Math.round(amount * 100) / 100;
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { registerSchema, loginSchema } from '../../src/validators/authSchemas.js';
 
 describe('registerSchema', () => {
-  const valid = { name: 'Asha', email: 'asha@example.com', password: 'Secret123' };
+  const valid = { name: 'Hiral', email: 'Hiral@example.com', password: 'Secret123' };
 
   it('accepts valid input', () => {
     expect(registerSchema.safeParse(valid).success).toBe(true);
@@ -24,16 +24,16 @@ describe('registerSchema', () => {
 describe('loginSchema', () => {
   it('accepts valid credentials and normalizes email', () => {
     const result = loginSchema.safeParse({
-      email: '  Asha@Example.COM ',
+      email: '  Hiral@Example.COM ',
       password: 'Secret123',
     });
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.email).toBe('asha@example.com');
+      expect(result.data.email).toBe('Hiral@example.com');
     }
   });
 
   it('rejects an empty password', () => {
-    expect(loginSchema.safeParse({ email: 'asha@example.com', password: '' }).success).toBe(false);
+    expect(loginSchema.safeParse({ email: 'Hiral@example.com', password: '' }).success).toBe(false);
   });
 });

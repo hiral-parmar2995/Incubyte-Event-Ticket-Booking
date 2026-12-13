@@ -122,7 +122,7 @@ The React SPA will run at `http://localhost:5173` and proxy `/api/*` requests to
 
 | Role  | Email                  | Password    |
 | ----- | ---------------------- | ----------- |
-| User  | `asha@stagepass.dev`   | `User1234!` |
+| User  | `Hiral@stagepass.dev`   | `User1234!` |
 | Admin | `admin@stagepass.dev`  | `Admin123!` |
 
 ## API Endpoints Reference

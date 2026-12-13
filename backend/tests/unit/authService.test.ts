@@ -11,20 +11,20 @@ describe('AuthService.register', () => {
     const service = new AuthService(users, SECRET);
 
     const user = await service.register({
-      name: 'Asha',
-      email: 'asha@example.com',
+      name: 'Hiral',
+      email: 'Hiral@example.com',
       password: 'Secret123',
     });
 
     expect(user.role).toBe('USER');
-    const stored = await users.findByEmail('asha@example.com');
+    const stored = await users.findByEmail('Hiral@example.com');
     expect(stored?.passwordHash).toBeDefined();
     expect(stored?.passwordHash).not.toBe('Secret123');
   });
 
   it('rejects an email that is already registered', async () => {
     const service = new AuthService(new FakeUserRepository(), SECRET);
-    const input = { name: 'Asha', email: 'asha@example.com', password: 'Secret123' };
+    const input = { name: 'Hiral', email: 'Hiral@example.com', password: 'Secret123' };
 
     await service.register(input);
 

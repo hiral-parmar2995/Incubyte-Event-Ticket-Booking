@@ -12,7 +12,9 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "prisma:generate": "node -e \"const env={...process.env,DATABASE_URL:process.env.DATABASE_URL||'postgresql://placeholder:placeholder@localhost:5432/placeholder'};require('child_process').execSync('npx prisma generate',{stdio:'inherit',env})\"",
+    "postinstall": "node -e \"const env={...process.env,DATABASE_URL:process.env.DATABASE_URL||'postgresql://placeholder:placeholder@localhost:5432/placeholder'};require('child_process').execSync('npx prisma generate',{stdio:'inherit',env})\""
   },
   "keywords": [],
   "author": "",

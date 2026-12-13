@@ -5,11 +5,11 @@ import { UnauthorizedError } from '../../src/domain/errors.js';
 import { FakeUserRepository } from '../fake/fakeUserRepository.js';
 
 const SECRET = 'test-secret';
-const credentials = { email: 'asha@example.com', password: 'Secret123' };
+const credentials = { email: 'Hiral@example.com', password: 'Secret123' };
 
 async function serviceWithRegisteredUser() {
   const service = new AuthService(new FakeUserRepository(), SECRET);
-  await service.register({ name: 'Asha', ...credentials });
+  await service.register({ name: 'Hiral', ...credentials });
   return service;
 }
 

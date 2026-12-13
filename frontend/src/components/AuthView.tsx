@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Sparkles, Ticket } from 'lucide-react';
-import { api, ApiError } from '../api/client';
+import { Ticket } from 'lucide-react';
+import { api } from '../api/client';
 import type { AuthSession } from '../types';
+import { HERO_STAGE_IMAGE } from '../utils/eventMedia';
 
 interface AuthViewProps {
   onSuccess: (session: AuthSession) => void;
@@ -14,6 +15,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -25,9 +27,9 @@ export function AuthView({ onSuccess }: AuthViewProps) {
         mode === 'login'
           ? await api.login({ email, password })
           : await api.register({ name, email, password });
-      onSuccess(session);
+      await onSuccess(session);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to complete authentication');
+      setError(err instanceof Error ? err.message : 'Unable to complete authentication');
     } finally {
       setSubmitting(false);
     }
@@ -40,55 +42,60 @@ export function AuthView({ onSuccess }: AuthViewProps) {
       setEmail('admin@stagepass.dev');
       setPassword('Admin123!');
     } else {
-      setEmail('asha@stagepass.dev');
+      setEmail('Hiral@stagepass.dev');
       setPassword('User1234!');
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 px-4 py-12">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl md:grid-cols-5">
-        <div className="flex flex-col justify-between bg-indigo-600 p-8 text-white md:col-span-2">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              <Sparkles className="h-3.5 w-3.5" />
-              Instant Seat Reservation
-            </div>
-            <div className="mt-6 flex items-center gap-2.5">
-              <Ticket className="h-8 w-8" />
-              <h1 className="text-2xl font-bold tracking-tight">StagePass</h1>
-            </div>
-            <p className="mt-4 text-sm leading-relaxed text-indigo-100">
-              Discover concerts, tech conferences, sports finals, and live theatre. Book seats in
-              real time and manage your tickets effortlessly.
-            </p>
-          </div>
+    <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] px-4 py-10">
+      <div className="grid w-full max-w-5xl items-stretch overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm md:grid-cols-12">
+        <aside className="relative min-h-[260px] overflow-hidden bg-zinc-950 text-white md:col-span-6">
+          {!imgError ? (
+            <img
+              src={HERO_STAGE_IMAGE}
+              alt="Sold-out concert hall illuminated by warm stage spotlights"
+              referrerPolicy="no-referrer"
+              onError={() => setImgError(true)}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-zinc-900 via-stone-900 to-black" />
+          )}
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/30"
+            aria-hidden="true"
+          />
 
-          <div className="mt-8 rounded-xl bg-indigo-700/60 p-4 text-xs">
-            <p className="font-semibold uppercase tracking-wider text-indigo-200">
-              Demo Credentials
-            </p>
-            <div className="mt-2.5 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => fillDemo('USER')}
-                className="rounded-lg bg-white/10 px-3 py-1.5 text-left font-medium transition hover:bg-white/20"
-              >
-                Use Member Demo (asha@stagepass.dev)
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo('ADMIN')}
-                className="rounded-lg bg-white/10 px-3 py-1.5 text-left font-medium transition hover:bg-white/20"
-              >
-                Use Admin Demo (admin@stagepass.dev)
-              </button>
+          <div className="relative flex h-full flex-col justify-between p-8 sm:p-10">
+            <div className="flex items-center gap-2">
+              <Ticket className="h-5 w-5 text-rose-500" aria-hidden="true" />
+              <span className="font-display text-xl font-bold tracking-tight text-white">
+                StagePass
+              </span>
+            </div>
+
+            <div className="mt-24 md:mt-0">
+              <p className="text-xs font-medium tracking-wide text-rose-300">
+                Direct Box Office
+              </p>
+              <h1 className="mt-2 font-display text-2xl font-bold leading-snug tracking-tight text-white sm:text-3xl">
+                Your seat at the next unforgettable show.
+              </h1>
+              <p className="mt-3 text-sm leading-relaxed text-zinc-200">
+                Browse live concerts, conferences, sports, and theatre with transparent face-value
+                pricing and instant digital tickets.
+              </p>
             </div>
           </div>
-        </div>
+        </aside>
 
-        <div className="p-8 md:col-span-3">
-          <div className="flex gap-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Authentication mode">
+        <section className="flex flex-col justify-center p-8 sm:p-10 md:col-span-6">
+          <div
+            className="inline-flex self-start rounded-lg border border-zinc-200 bg-zinc-100 p-1"
+            role="tablist"
+            aria-label="Authentication mode"
+          >
             <button
               type="button"
               role="tab"
@@ -97,8 +104,10 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                 setMode('login');
                 setError(null);
               }}
-              className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-                mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              className={`rounded-md px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+                mode === 'login'
+                  ? 'bg-white text-zinc-950 shadow-xs'
+                  : 'text-zinc-600 hover:text-zinc-950'
               }`}
             >
               Sign in
@@ -111,36 +120,57 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                 setMode('register');
                 setError(null);
               }}
-              className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-                mode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              className={`rounded-md px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+                mode === 'register'
+                  ? 'bg-white text-zinc-950 shadow-xs'
+                  : 'text-zinc-600 hover:text-zinc-950'
               }`}
             >
               Create account
             </button>
           </div>
 
-          <h2 className="mt-6 text-xl font-bold text-slate-900">
-            {mode === 'login' ? 'Welcome back' : 'Join StagePass'}
+          <h2 className="mt-6 font-display text-2xl font-bold tracking-tight text-zinc-950">
+            {mode === 'login' ? 'Welcome back' : 'Create your account'}
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1.5 text-sm text-zinc-600">
             {mode === 'login'
-              ? 'Sign in to browse upcoming events and manage your bookings.'
-              : 'Create a member account to reserve seats in seconds.'}
+              ? 'Sign in to book upcoming shows and manage your tickets.'
+              : 'Join StagePass to reserve seats in seconds.'}
           </p>
 
           {error && (
             <div
               role="alert"
-              className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+              className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-800"
             >
-              {error}
+              <p>{error}</p>
+              {(error.includes('third-party cookies') || error.includes('Unable to reach')) && (
+                <div className="mt-2 flex flex-wrap gap-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="font-semibold underline hover:text-rose-950"
+                  >
+                    Reload page
+                  </button>
+                  <a
+                    href={window.location.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold underline hover:text-rose-950"
+                  >
+                    Open in new tab
+                  </a>
+                </div>
+              )}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {mode === 'register' && (
               <div>
-                <label htmlFor="auth-name" className="block text-sm font-medium text-slate-700">
+                <label htmlFor="auth-name" className="block text-sm font-medium text-zinc-700">
                   Full Name
                 </label>
                 <input
@@ -149,14 +179,14 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Asha Patel"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none"
+                  placeholder="Hiral Parmar"
+                  className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 focus:outline-none"
                 />
               </div>
             )}
 
             <div>
-              <label htmlFor="auth-email" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="auth-email" className="block text-sm font-medium text-zinc-700">
                 Email
               </label>
               <input
@@ -165,13 +195,13 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="asha@example.com"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none"
+                placeholder="you@example.com"
+                className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="auth-password" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="auth-password" className="block text-sm font-medium text-zinc-700">
                 Password
               </label>
               <input
@@ -182,14 +212,14 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={mode === 'register' ? 'At least 8 characters' : 'Enter your password'}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 w-full rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting
                 ? 'Please wait...'
@@ -198,7 +228,26 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                   : 'Create account'}
             </button>
           </form>
-        </div>
+
+          <div className="mt-6 border-t border-zinc-100 pt-4 text-xs text-zinc-500">
+            <span>Demo accounts: </span>
+            <button
+              type="button"
+              onClick={() => fillDemo('USER')}
+              className="font-medium text-zinc-800 underline underline-offset-2 hover:text-rose-600"
+            >
+              Member
+            </button>
+            <span aria-hidden="true"> · </span>
+            <button
+              type="button"
+              onClick={() => fillDemo('ADMIN')}
+              className="font-medium text-zinc-800 underline underline-offset-2 hover:text-rose-600"
+            >
+              Admin
+            </button>
+          </div>
+        </section>
       </div>
     </div>
   );

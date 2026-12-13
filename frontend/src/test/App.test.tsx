@@ -6,8 +6,8 @@ import type { BookingItem, EventItem, User } from '../types';
 
 const mockUser: User = {
   id: 'u-1',
-  name: 'Asha Patel',
-  email: 'asha@example.com',
+  name: 'Hiral Patel',
+  email: 'Hiral@example.com',
   role: 'USER',
 };
 
@@ -162,7 +162,7 @@ describe('Event Ticket Booking SPA', () => {
 
     render(<App />);
 
-    await user.type(screen.getByLabelText(/email/i), 'asha@example.com');
+    await user.type(screen.getByLabelText(/email/i), 'Hiral@example.com');
     await user.type(screen.getByLabelText(/password/i), 'User1234!');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
@@ -258,5 +258,60 @@ describe('Event Ticket Booking SPA', () => {
         expect.any(Object),
       );
     });
+  });
+
+  it('updates booking total via ticket stepper and supports quick category filtering', async () => {
+    const fetchMock = mockFetchHandlers();
+    vi.stubGlobal('fetch', fetchMock);
+    localStorage.setItem('stagepass_token', 'jwt-token');
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Indie Horizon Live')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getAllByRole('button', { name: /^book$/i })[0]!);
+    await user.click(screen.getByRole('button', { name: /increase ticket count/i }));
+    expect(screen.getByText('$100.00', { selector: 'span.text-xl' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /close booking dialog/i }));
+
+    await user.click(screen.getByRole('button', { name: /^concert$/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/api/events/search?category=concert'),
+        expect.any(Object),
+      );
+    });
+  });
+
+  it('toggles advanced filters, sorts events, and opens the 3D pass in My Bookings', async () => {
+    const fetchMock = mockFetchHandlers();
+    vi.stubGlobal('fetch', fetchMock);
+    localStorage.setItem('stagepass_token', 'jwt-token');
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Indie Horizon Live')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByLabelText(/venue/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /more filters/i }));
+    expect(screen.getByLabelText(/venue/i)).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText(/sort/i), 'price-desc');
+    const headings = screen.getAllByRole('heading', { level: 3 });
+    expect(headings[0]).toHaveTextContent('Sold Out Conf');
+
+    await user.click(screen.getByRole('button', { name: /my bookings/i }));
+    await waitFor(() => {
+      expect(screen.getByText('CON-101')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /view ticket/i }));
+    expect(screen.getByText(/reference/i)).toBeInTheDocument();
   });
 });

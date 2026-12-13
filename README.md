@@ -54,6 +54,9 @@ A full-stack Event Ticket Booking System built using Test-Driven Development (TD
 │       ├── components/             # Modular UI components (AuthView, EventCard, BookModal, etc.)
 │       ├── utils/format.ts         # Currency, date, and event-start helpers
 │       └── test/App.test.tsx       # Component & user-flow tests
+└─prompt/
+│   ├── AI_chat_links.md            # Links to AI chat sessions (Claude , Google AI studio)
+│   └── Antigravity.md              # Antigravity (Gemini) prompt log  
 └── screenshots/                    # Application screenshots
 ```
 
@@ -145,19 +148,22 @@ The React SPA will run at `http://localhost:5173` and proxy `/api/*` requests to
 ## Screenshots
 
 ### Authentication (Sign In / Create Account)
-![Authentication Screen](screenshots/01-auth.png)
+![Authentication Screen](screenshots/1-Login.png)
+![Authentication Screen](screenshots/2-Register.png)
 
 ### Upcoming Events Dashboard & Search Filters
-![Upcoming Events Dashboard](screenshots/02-events-dashboard.png)
+![Upcoming Events Dashboard](screenshots/3-Event-dashboard.png)
+![Upcoming Events Dashboard](screenshots/4-Event_list.png)
 
 ### Book Tickets Modal
-![Book Tickets Modal](screenshots/03-booking-modal.png)
+![Book Tickets Modal](screenshots/5-Event_booking.png)
 
 ### My Bookings & Cancellation
-![My Bookings Page](screenshots/04-my-bookings.png)
+![My Bookings Page](screenshots/6-My_booking.png)
 
 ### Admin Studio (Create, Edit, Delete Events & Add Seats)
-![Admin Studio](screenshots/05-admin-studio.png)
+![Admin Studio](screenshots/7-Admin_dashboard.png)
+![Admin Studio](screenshots/8-Admin_eventlist.png)
 
 ## Test Report
 
@@ -211,6 +217,7 @@ All automated unit, integration, PostgreSQL concurrency, and frontend SPA tests 
 ### AI Tools Used
 - **ChatGPT & Claude**: Used during initial project setup to brainstorm repository structure, Prisma schema modeling (`User`, `Event`, `Booking`), and initial TDD unit test drafts for authentication.
 - **Antigravity (Gemini)**: Used inside a disciplined Red-Green-Refactor TDD loop to expand backend domain services, validation schemas, Express routes/middleware, PostgreSQL transactional repositories, React + Tailwind frontend components, automated tests, and the GitHub Actions CI workflow.
+
 
 ### How AI Was Used
 1. **Test-First Workflow**: For every backend slice (`auth`, `events`, `bookings`) and the frontend SPA, failing tests were written and committed first (Red), followed by focused implementations to satisfy them (Green), and small structural cleanups (Refactor).

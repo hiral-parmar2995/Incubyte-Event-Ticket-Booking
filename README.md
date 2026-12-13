@@ -2,6 +2,11 @@
 
 A full-stack Event Ticket Booking System built using Test-Driven Development (TDD), clean layered architecture, and SOLID principles for the **Incubyte Software Craftsperson Apprentice** assessment.
 
+## Project Demo
+
+Watch the StagePass project demonstration:
+[▶ Watch StagePass – Incubyte Assessment](https://youtu.be/hz98dmTANVE)
+
 ## Overview & Key Features
 
 - **JWT Authentication & Role-Based Access Control (RBAC)**:

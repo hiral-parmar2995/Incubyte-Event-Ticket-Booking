@@ -156,7 +156,7 @@ The React SPA will run at `http://localhost:5173` and proxy `/api/*` requests to
 ![Upcoming Events Dashboard](screenshots/4-Event_list.png)
 
 ### Book Tickets Modal
-![Book Tickets Modal](screenshots/5-Event _booking.png)
+![Book Tickets Modal](screenshots/5-Event_booking.png)
 
 ### My Bookings & Cancellation
 ![My Bookings Page](screenshots/6-My_booking.png)

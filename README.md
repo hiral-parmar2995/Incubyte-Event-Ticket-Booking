@@ -2,6 +2,8 @@
 
 A full-stack Event Ticket Booking System built using Test-Driven Development (TDD), clean layered architecture, and SOLID principles for the **Incubyte Software Craftsperson Apprentice** assessment.
 
+**Live site:** [Event-Ticket-Booking-System](https://incubyte-event-ticket-booking-1-hvdd.onrender.com/) (first load may take about a minute)
+
 ## Project Demo
 
 Watch the StagePass project demonstration:
@@ -90,14 +92,6 @@ Create `backend/.env` from the example template:
 cp .env.example .env
 ```
 
-Update `backend/.env` with your PostgreSQL connection string and a JWT secret:
-
-```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/tickets?schema=public"
-JWT_SECRET="replace-with-a-strong-random-secret"
-PORT=4000
-```
-
 Apply database migrations, generate the Prisma client, and seed demo data:
 
 ```bash
@@ -131,7 +125,7 @@ The React SPA will run at `http://localhost:5173` and proxy `/api/*` requests to
 | Role  | Email                  | Password    |
 | ----- | ---------------------- | ----------- |
 | User  | `asha@stagepass.dev`   | `User1234!` |
-| Admin | `admin@stagepass.dev`  | `Admin123!` |
+| Admin | `admin@stagepass.dev`  | `||` |
 
 ## API Endpoints Reference
 
